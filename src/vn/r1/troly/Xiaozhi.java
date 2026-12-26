@@ -414,7 +414,7 @@ public final class Xiaozhi {
     private boolean connectNow() { return ok(connectAsync()); }
 
     private boolean connect() throws Exception {
-        lastTurn = Net.up();
+        lastTurn = System.currentTimeMillis();
         int gen = ++connGen;                 // từ đây mọi tín hiệu của kết nối cũ bị bỏ qua
         closed = false;
         replied = false;
@@ -828,7 +828,7 @@ public final class Xiaozhi {
                     break;
                 }
                 L.i("Nghe được: " + t);
-                sttAt = System.currentTimeMillis(); lastTurn = Net.up();
+                lastTurn = sttAt = System.currentTimeMillis();
                 String call = Commands.afterWakeWord(t, svc.cfg.s("wakeWords"));
                 if (call != null && call.length() < 2) {          // đang trò chuyện mà gọi "loa ơi": bíp rồi nghe câu mới, không kết thúc
                     L.i("Gọi tên giữa cuộc trò chuyện: nghe câu mới");
@@ -879,7 +879,7 @@ public final class Xiaozhi {
             case "tts": {
                 if (suppress) break;
                 String st = o.optString("state");
-                lastActivity = System.currentTimeMillis(); lastTurn = Net.up();
+                lastActivity = lastTurn = System.currentTimeMillis();
                 if ("start".equals(st)) {
                     reveal(true);
                     speaking = true;

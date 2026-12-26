@@ -44,9 +44,6 @@ public final class Player {
         void drop();
     }
     volatile Cast cast;
-    volatile Activation act;                                       // chưa có key: nghe từng bài, có giới hạn mỗi ngày
-    private void allow(Music.Item it) { String no = act == null ? null : act.song(it); if (no != null) throw new Activation.NeedKey(no); }
-    private boolean single() { return act != null && !act.on(); }
     private Cast air() { Cast c = cast; return c != null && c.on() ? c : null; }
     boolean casting() { return air() != null; }
     /** Loa tự mở nhạc: ngắt máy đang truyền tới. */
@@ -87,17 +84,13 @@ public final class Player {
                 paused = false;
                 t = title;
                 StartAt sa = startAt;
-                Music.Item it0 = idx >= 0 && idx < queue.size() ? queue.get(idx) : null;
-                if (it0 != null && it0.phone) { if (it0.startMs > 0) engine.seek(it0.startMs); it0.startMs = 0; }
-                else if (sa != null && idx >= 0 && idx < queue.size()) {
+                if (sa != null && idx >= 0 && idx < queue.size()) {
                     try {
                         long at = sa.at(queue.get(idx));
                         if (at > 0) { engine.seek(at); L.i("Nghe tiếp từ " + at / 60000 + " phút " + at / 1000 % 60 + " giây"); }
                     } catch (Throwable e) { L.e("Nghe tiếp", e); }
                 }
             }
-            Music.Item now = own();
-            if (now != null && act != null) act.played(now);
             L.i("Đang phát: " + t);
         }
         @Override public void onEnd(int token) {
@@ -108,33 +101,14 @@ public final class Player {
                 if (token != gen) return;
                 L.i("Lỗi phát nhạc " + msg + ": " + title);
                 playing = false;
-                Music.Item it = own();
-                if (it != null && it.q.startsWith("yt:") && !it.swapped && Relay.refused(it.url)) swap(it);
-                else advance(false);
+                advance(false);
             }
         }
     };
 
-    /** YouTube từ chối bài này: phát bản trên NhacCuaTui nếu có đúng bài, không thì sang bài kế. */
-    private void swap(final Music.Item it) {
-        final int myGen = gen;
-        new Thread(new Runnable() { @Override public void run() {
-            String u = null;
-            try { u = music.instead(it); } catch (Throwable e) { L.e("Tìm bản thay thế", e); }
-            synchronized (Player.this) {
-                if (myGen != gen) return;
-                if (u == null) { it.url = null; L.i("YouTube không cho tải bài này, sang bài kế: " + it.title); advance(false); return; }
-                it.url = u;
-                start(it);
-            }
-        } }, "music-swap").start();
-    }
-
     /** Tìm và phát (chặn tới khi có link bài đầu). Trả về tên bài. */
     public String playInput(String input) throws Exception {
         List<Music.Item> items = music.resolve(input);
-        allow(items.get(0));
-        if (single()) items = new ArrayList<>(items.subList(0, 1));
         dropCast();
         synchronized (this) {
             queue = new ArrayList<>(items);
@@ -147,28 +121,16 @@ public final class Player {
     /** Phát danh sách đã có (từ kết quả tìm trên trang điều khiển), bắt đầu ở bài thứ `from`. */
     public void playList(List<Music.Item> items, int from) {
         if (items.isEmpty()) return;
-        if (single()) { items = new ArrayList<>(items.subList(Math.max(0, Math.min(from, items.size() - 1)), items.size()).subList(0, 1)); from = 0; }
-        allow(items.get(0));
         dropCast();
         synchronized (this) {
             queue = new ArrayList<>(items);
-            idx = Math.max(0, Math.min(from, items.size() - 1));
-            history.clear();
+            idx = Math.max(0, Math.min(from, items.size() - 1)) - 1;
         }
-        jumpTo(idx);                                      // đúng bài đã chọn, kể cả đang bật ngẫu nhiên
-    }
-
-    /** Đổi danh sách chờ mà không ngắt bài đang phát (đang ở vị trí i trong danh sách mới). */
-    synchronized void requeue(List<Music.Item> items, int i) {
-        if (idx < 0 || idx >= queue.size() || i < 0 || i >= items.size()) return;
-        List<Music.Item> l = new ArrayList<>(items);
-        l.set(i, queue.get(idx));
-        queue = l; idx = i;
+        advance(false);
     }
 
     /** Thêm vào cuối danh sách chờ; đang không phát gì thì phát luôn. */
     public synchronized int enqueue(Music.Item it) {
-        if (single()) throw new Activation.NeedKey("Danh sách chờ cần key.");
         dropCast();
         boolean idle = queue.isEmpty() || (!playing && !paused && title.isEmpty());
         queue.add(it);
@@ -191,10 +153,9 @@ public final class Player {
     /** Chọn bài kế tiếp. auto = hết bài tự chuyển (khi đó lặp một bài thì phát lại bài này). */
     synchronized void advance(boolean auto) {
         if (auto && idx >= 0 && idx < queue.size() && queue.get(idx).cast) { halt(); return; }
-        boolean ph = idx >= 0 && idx < queue.size() && queue.get(idx).phone;
-        if (auto && !ph && repeat == 2 && idx >= 0 && idx < queue.size()) { jumpTo(idx); return; }
+        if (auto && repeat == 2 && idx >= 0 && idx < queue.size()) { jumpTo(idx); return; }
         int n = queue.size();
-        int to = nextIndex(idx, n, shuffle && !ph, ph ? 0 : repeat, rnd);
+        int to = nextIndex(idx, n, shuffle, repeat, rnd);
         if (to >= 0 && to != idx) { history.push(idx); while (history.size() > 50) history.removeLast(); }
         jumpTo(to < 0 ? n : to);
     }
@@ -226,8 +187,6 @@ public final class Player {
         if (i >= queue.size() || i < 0) { L.i("Hết danh sách phát"); halt(); return; }
         idx = i;
         final Music.Item it = queue.get(idx);
-        String no = act == null ? null : act.song(it);
-        if (no != null) { L.i(no); halt(); return; }
         final int myGen = ++gen;
         stopPlayer();
         title = it.title;
@@ -238,9 +197,6 @@ public final class Player {
                     synchronized (Player.this) { if (myGen == gen) start(it); }
                 } catch (Throwable e) {
                     L.e("Không lấy được bài: " + it.title, e);
-                    String u = null;
-                    try { u = music.instead(it); } catch (Throwable x) { L.e("Tìm bản thay thế", x); }
-                    if (u != null) synchronized (Player.this) { if (myGen == gen) { it.url = u; start(it); } return; }
                     synchronized (Player.this) { if (myGen == gen) advance(false); }
                 }
             }

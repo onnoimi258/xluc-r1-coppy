@@ -24,18 +24,10 @@ try {
     for (const t of ['home', 'music', 'sleep', 'cal', 'set']) await run('thẻ ' + t, t => go(t), t);
     const pages = await p.evaluate(() => [].map.call(document.querySelectorAll('.pg'), e => e.id));
     for (const g of pages) await run('trang ' + g, g => go('set', g), g);
-    const kieu = await p.evaluate(() => STYS.map(x => x[0]));
-    for (const k of kieu.concat('')) {
-      await run('kiểu ' + (k || 'kính lỏng'), k => { CFG.uiStyle = k; styApply(); go('home'); S.busy = true; S.state = 'đang nghe'; drawState(); S.state = 'đang nói'; drawState(); S.busy = false; S.state = 'sẵn sàng'; drawState(); go('set', 'p-look'); go('music'); go('home') }, k);
-      const r = await p.evaluate(k => [document.documentElement.getAttribute('data-style') || '', document.querySelectorAll('#face button').length, document.documentElement.scrollWidth, [...document.querySelectorAll('#face [data-f]')].filter(e => e.textContent === 'undefined').length], k);
-      if (r[0] !== k || (k && r[1] < 5) || r[2] > 390 || r[3]) fail('kiểu ' + k + ' hiện sai: ' + r);
-    }
-    console.log(kieu.length + ' kiểu giao diện');
     await run('lịch', () => go('cal')); await p.waitForTimeout(500);
     const cal = await p.evaluate(() => [document.querySelectorAll('#calG .cd').length, document.getElementById('dayT').textContent.length]);
     if (cal[0] < 28 || !cal[1]) fail('lịch không hiện ngày nào: ' + cal);
-    for (const [n, f] of [['tháng sau', () => calGo(1)], ['tháng trước', () => calGo(-1)], ['hôm nay', () => calGo(0)], ['ghi chú mới', () => ntEdit(0)], ['đóng', () => shClose()], ['báo thức mới', () => alEdit(0)], ['đóng', () => shClose()], ['nhắc việc mới', () => rmEdit(0)], ['đóng', () => shClose()],
-      ['thiết bị', () => go('set', 'p-nha')], ['tải thiết bị', () => dvLoad()], ['mở đèn', () => dvOpen(DVD.list[0].key)], ['đổi màu', () => dvSet(dvOpen.k, { rgb: '#ff0000' })], ['mở công tắc', () => dvOpen(DVD.list[9].key)], ['mở đồ Tuya', () => dvOpen(DVD.list[5].key)], ['tắt hết đèn', () => dvAll(false)], ['mã TV', () => ytCode()], ['bảng key', () => keySheet('Phần này cần key.')], ['đóng', () => shClose()]]) await run(n, f);
+    for (const [n, f] of [['tháng sau', () => calGo(1)], ['tháng trước', () => calGo(-1)], ['hôm nay', () => calGo(0)], ['ghi chú mới', () => ntEdit(0)], ['đóng', () => shClose()], ['báo thức mới', () => alEdit(0)], ['đóng', () => shClose()], ['nhắc việc mới', () => rmEdit(0)], ['đóng', () => shClose()]]) await run(n, f);
     for (const th of await p.evaluate(() => Object.keys(THM))) await run('hình nền ' + th, th => { thmSel = th; thmApply() }, th);
     console.log('đã mở 5 thẻ, ' + pages.length + ' trang cài đặt, lịch ' + cal[0] + ' ngày');
     await b.close();

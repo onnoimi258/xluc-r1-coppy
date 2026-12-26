@@ -1,72 +1,9 @@
 # XLUC R1 — app trợ lý giọng nói tiếng Việt cho loa Phicomm R1
 
 App Android (5.1, API 22) chạy nền trên loa, điều khiển qua trang web `http://<IP-loa>:8080`
-(hoặc `http://xluc-r1.local:8080`) trên điện thoại. Phiên bản 2.29.
+(hoặc `http://xluc-r1.local:8080`) trên điện thoại. Phiên bản 2.22.
 
 > Loa đang kẹt ở 2.11 / 2.12 (báo “ADB: null”): chạy `tools/windows/cap-nhat-xluc.bat` để lên 2.14, hoặc `tools/windows/ve-ban-2.10.bat` để về 2.10.
-
-### Bản 2.29 — quản lý loa cho người phát hành
-
-- Bảng của người phát hành (chỉ có trên loa của họ): xem từng loa còn bao nhiêu ngày Premium, đặt tên, lọc, tìm, tạo key, **khóa hoặc mở lại Premium của một loa**. Loa bị khóa vẫn dùng bản Free, dữ liệu không mất, và trang của loa ghi rõ là đã bị khóa.
-- Loa tải danh sách khóa về rồi tự so mã của mình, khoảng 3 giờ một lần. Việc này **không gửi mã máy hay thông tin gì của loa đi**, nên vẫn chạy khi đã tắt “Báo cho người phát hành”.
-- Lần báo mỗi ngày có thêm **ngày hết Premium**, ngoài mã máy, phiên bản và trạng thái key như trước.
-- Loa của người phát hành có mục “Loa bản Free”: chạy thử như loa Free trong 30 phút và tự kiểm tra từng tính năng.
-
-### Bản 2.28 — đổi kiểu giao diện
-
-- **8 kiểu giao diện** ở Cài đặt → Giao diện: Kính lỏng (như trước), Mặt loa, Chữ to (cho người lớn tuổi), Đài bán dẫn, Lịch bloc, Căn phòng, Game pixel, Truyện tranh. Mỗi kiểu có màn hình chính riêng, các mục khác đổi màu và chữ theo.
-- Kiểu được lưu trên loa nên mọi điện thoại thấy giống nhau. Bật **“Kiểu riêng cho máy này”** thì một điện thoại dùng kiểu khác, ví dụ máy của ông bà để Chữ to.
-- Bản Free dùng được Kính lỏng, Mặt loa và Chữ to.
-- Chuyển động mượt hơn khi bấm nút, đổi chữ, chuyển mục, theo [transitions.dev](https://github.com/Jakubantalik/transitions.dev) (Jakub Antalik, giấy phép MIT). Phông chữ kèm theo dùng giấy phép SIL OFL, ghi ở `res-java/vn/r1/troly/f/OFL.txt`.
-
-### Bản 2.27 — Premium và Free
-
-- **Tên bản hiện ngay trên đầu trang**: “XLUC R1 Premium” khi loa có key hoặc đang trong 7 ngày đầu, “XLUC R1 Free” khi hết 7 ngày mà chưa có key. Bấm vào tên bản để xem hoặc nhập key.
-- **7 ngày Premium tính theo lịch**, kể từ lúc loa chạy app lần đầu (loa đã có app: từ bản đầu tiên dùng key), kể cả những ngày không dùng hoặc rút điện. Trước đây chỉ tính lúc loa đang chạy.
-- **Ngày hết Premium nằm sẵn trong lịch**, và loa nhắc bằng giọng nói khi còn 2 ngày, 1 ngày và lúc hết. Key có thời hạn cũng được nhắc như vậy.
-- Bản Free gồm: trợ lý Xiaozhi, 5 bài nhạc mỗi ngày, radio VOV, 1 báo thức, giờ, thời tiết, xem lịch, Bluetooth, đèn một màu. Dữ liệu đã lưu không bị xóa.
-
-### Bản 2.26.2 — loa báo đang dùng app
-
-- **Mỗi ngày một lần loa gửi cho người phát hành app: mã máy (`R1-…`), số phiên bản, trạng thái key** (dùng thử / có key / phần cơ bản), để biết app đang chạy trên bao nhiêu loa. Không gửi gì khác: không có câu nói, bài nhạc, địa chỉ mạng hay cài đặt. Dữ liệu nằm trong một Google Sheet của người phát hành.
-- **Tắt được**: Cài đặt → Key của loa → “Báo cho người phát hành”. Tắt rồi app vẫn chạy như thường.
-
-### Bản 2.26 — sửa lỗi nhảy bài, bảng tạo key trên loa của người phát hành
-
-- **Sửa lỗi bài YouTube phát khoảng một phút rồi nhảy sang bài khác** (nhật ký báo 403): YouTube chỉ cho tải đoạn đầu rồi chặn đường dẫn đó. Loa tự xin đường dẫn khác và tải tiếp đúng chỗ; vẫn bị chặn thì phát đúng bài đó từ NhacCuaTui nếu có, không có mới sang bài kế.
-- Phát lại một bài đã mở từ lâu không còn bị bỏ qua vì đường dẫn cũ hết hạn.
-- Loa của người phát hành có bảng tạo key và danh sách loa (Cài đặt → Key của loa). Khóa bí mật chỉ được đọc trong trình duyệt, không gửi sang loa.
-- Trang cập nhật gọn hơn, không còn hiện đường dẫn tải. Mã nguồn và file cài vẫn ở kho này.
-
-### Bản 2.25.1 — key của loa
-
-- **Mọi loa, kể cả loa đã cài app từ trước**, dùng đủ mọi tính năng trong 7 ngày kể từ khi lên bản này (tính theo thời gian loa chạy). Sau đó cần key; chưa có key thì còn phần cơ bản: trợ lý Xiaozhi, 5 bài nhạc mỗi ngày, radio VOV, 1 báo thức, giờ, thời tiết, xem lịch, Bluetooth, đèn một màu.
-- **Nhập key** ở Cài đặt → Key của loa: chép mã máy, bấm “Liên hệ lấy key”, dán key nhận được. Mỗi key chỉ chạy trên một loa, kiểm tra ngay trên loa, không cần Internet.
-- Dữ liệu và cài đặt đã lưu không bị xóa, có key là dùng lại được. Cập nhật, cài WiFi và báo thức đã đặt không bao giờ bị khóa.
-- Mã nguồn vẫn mở theo GPLv3 như trước. (Bản 2.25 chỉ có ở kênh thử, cho loa cũ dùng mãi không cần key; từ 2.25.1 không còn như vậy.)
-
-### Bản 2.24 — truyền từ app YouTube sang loa
-
-- **Loa hiện trong nút truyền của YouTube và YouTube Music**: bấm biểu tượng truyền, chọn tên loa. Chọn bài, dừng, tua, chuyển bài, chỉnh âm lượng ngay trên điện thoại; bấm nút hoặc nói với loa thì điện thoại cũng cập nhật theo.
-- Loa tự tải nhạc từ Internet nên khóa màn hình hay tắt app vẫn nghe tiếp. Bấm “Ngắt kết nối” thì loa dừng.
-- Không thấy loa trong danh sách: Cài đặt → Bluetooth & phát từ điện thoại → **Nối bằng mã TV**.
-- Chỉ phát phần tiếng. YouTube không công bố cách nối này, họ đổi thì có thể phải cập nhật app.
-- Chọn một bài trong danh sách lúc đang bật ngẫu nhiên thì phát đúng bài đó, trước đây có thể nhảy sang bài khác.
-
-### Bản 2.23.1 — sửa lỗi tự khởi động lại sau khi cắm điện
-
-- **App không còn tự khởi động lại oan** (báo “luồng chính của app bị treo”) lúc loa vừa có mạng và chỉnh lại ngày giờ.
-- **Phát tiếp nhạc sau khi mất điện**: đợi loa chỉnh đúng ngày giờ rồi mới xét, trước đây hay bị bỏ qua.
-- **DLNA**: mở được bài có tên chứa dấu cách, dấu tiếng Việt, ngoặc (trước đây im lặng); điện thoại dễ tìm thấy loa hơn khi WiFi yếu; dòng trạng thái DLNA ghi rõ hỏng ở khâu nào.
-- Mất Internet thì nhật ký lỗi ghi một dòng ngắn dễ hiểu, không còn dồn hàng chục dòng.
-
-### Bản 2.23 — bật tắt đèn, ổ cắm ngay từ loa
-
-- **Trang “Thiết bị trong nhà” có nút bật tắt**, chỉnh độ sáng, đổi màu, từng nút của công tắc nhiều nút, và “Tắt hết đèn”. Không cần Home Assistant.
-- **Ra lệnh bằng giọng nói**: “bật đèn phòng khách”, “để đèn bàn 30 phần trăm”, “đổi đèn bếp sang trắng ấm”, “tắt hết đèn”. Đặt tên cho thiết bị trên trang trước rồi gọi đúng tên đó. “Bật đèn”, “tắt đèn” trống không vẫn là đèn của loa.
-- Điều khiển thẳng trong WiFi nhà: Yeelight, WiZ, LIFX, TP-Link Kasa đời cũ, Tasmota, Shelly, WLED, Magic Home.
-- **Tuya / Smart Life**: cần khóa riêng của từng thiết bị. Trang có hướng dẫn lấy khóa một lần từ tài khoản nhà phát triển Tuya (miễn phí), hoặc nhập khóa bằng tay. Access ID / Secret không lưu trên loa.
-- Khóa cửa, cửa cuốn, báo động thì loa không điều khiển. Tapo, Xiaomi, Zigbee vẫn cần Home Assistant.
 
 ### Bản 2.22 — xem các thiết bị thông minh trong nhà
 
@@ -660,7 +597,6 @@ Conscrypt 2.5.2 (Apache 2.0, Maven Central) cho TLS 1.3.
 
 GPLv3 (xem `LICENSE`), vì app dùng NewPipe Extractor (GPLv3). Thư viện khác: OkHttp, Okio, Conscrypt, Vosk, JNA
 (Apache 2.0 / LGPL), Concentus (BSD), Rhino (MPL 2.0), jsoup (MIT), protobuf (BSD), Kotlin (Apache 2.0).
-Phần truyền từ YouTube theo cách làm của yt-cast-receiver (MIT, Patrick Kan).
 Mã hiệu ứng đèn LED và cách gọi `msgcenter` tham khảo dự án db-robot-phincomR1 (Apache 2.0).
 
 ## Lưu ý

@@ -6,30 +6,13 @@ HTML=ROOT+'/web/index.html'; THEME=sys.argv[1]; PORT=int(sys.argv[2]); GLASS=sys
 import re
 def dv(i,kind,name,brand,model,state='',local='',on=True,title='',via=()): return dict(key='AA:BB:CC:00:00:%02X'%i,ip='192.168.1.%d'%(20+i),mac='AA:BB:CC:00:00:%02X'%i,title=title or name,label='',name=name,kind=kind,brand=brand,model=model,state=state,local=local,on=on,smart=kind not in('router','phone','pc','other'),seen=int(time.time()*1000)-(0 if on else 9e6),via=list(via))
 DV={'t':time.time()}
-GAS=[]
-KEY=[sys.argv[4] if len(sys.argv)>4 else 'trial']
-LAB=[os.environ.get('LAB')=='1']
-FT=[0,0]
-def ctl(d,**k): d.update(can=True,ctl=dict(dict(on=True,bright=-1,temp=-1,rgb='',cb=False,cc=False,ct=False),**k))
 DVL=[dv(1,'light','Đèn phòng khách','Yeelight','color4','bật 80%','open',via=['Yeelight']),dv(2,'light','','WiZ','ESP01_SHRGB1C_31','tắt','open',title='Đèn WiZ',via=['WiZ']),dv(3,'plug','Ổ cắm quạt','TP-Link','HS100(EU)','bật','open',via=['TP-Link Kasa']),dv(4,'camera','HIKVISION DS-2CD1021G0E-I','HIKVISION','DS-2CD1021G0E-I','','key',via=['ONVIF']),
  dv(5,'tv','TV Samsung phòng ngủ','Samsung','UA55AU7700','','',via=['AirPlay','UPnP']),dv(6,'smart','','Tuya','Tuya 3.3','','key',title='Thiết bị Tuya / Smart Life',via=['Tuya']),dv(7,'clean','','Xiaomi','rockrobo.vacuum.v1','','key',False,title='Robot hút bụi Xiaomi',via=['Xiaomi']),dv(8,'router','','Viettel','',title='Cục phát WiFi Viettel'),dv(9,'phone','iPhone của Lan','Apple','')]
-ctl(DVL[0],bright=80,temp=4000,cb=True,cc=True,ct=True); ctl(DVL[1],on=False,bright=50,temp=2700,cb=True,cc=True,ct=True); ctl(DVL[2]); DVL[5].update(tuya=True,hasKey=False)
-DVL.append(dv(10,'plug','Công tắc bếp','Tuya','2 gang','bật 1/2','key',via=['Tuya'])); DVL[-1].update(tuya=True,hasKey=True); ctl(DVL[-1],ch=[True,False])
-def dset(d,b):
-    c=d['ctl']; 
-    if 'on' in b:
-        if 'ch' in b: c['ch'][b['ch']]=b['on']; c['on']=any(c['ch'])
-        else: c['on']=b['on']; c.get('ch') and c.update(ch=[b['on']]*len(c['ch']))
-    else: c['on']=True
-    if 'bright' in b: c['bright']=b['bright']
-    if 'rgb' in b: c.update(rgb=b['rgb'],temp=-1)
-    if 'temp' in b: c.update(temp=b['temp'],rgb='')
-    d['state']='tắt' if not c['on'] else 'bật'+(' %d%%'%c['bright'] if c['cb'] else ' %d/%d'%(sum(c['ch']),len(c['ch'])) if c.get('ch') else '')
 CUR=['2.17',44,'']; GOT=[]
 A=open(ROOT+'/src/vn/r1/troly/Ambient.java',encoding='utf-8').read()
 def arr(n): b=A[A.index(n+' = {'):]; b=b[:b.index('};')]; return re.findall(r'"([^"]*)"',b)
 C=open(ROOT+'/src/vn/r1/troly/Cfg.java',encoding='utf-8').read()
-cfg=dict(re.findall(r'\{"(\w+)",\s*"([^"]*)"',C)); cfg.update(bgTheme=THEME,uiGlass=GLASS,uiAccent='violet',uiStyle=os.environ.get('STYLE',''),wakeMode='true',alarmBtn='stop',sleepMine='Mưa của tôi|rain:60,cat:30')
+cfg=dict(re.findall(r'\{"(\w+)",\s*"([^"]*)"',C)); cfg.update(bgTheme=THEME,uiGlass=GLASS,uiAccent='violet',wakeMode='true',alarmBtn='stop',sleepMine='Mưa của tôi|rain:60,cat:30')
 now=int(time.time()*1000)
 T=[dict(id=1,kind='alarm',at=now+7*3600000,days=31,daily=False,on=True,label='Đi làm',action='',opt={},left=7*3600000,when='6 giờ 30 sáng mai',hm=390,date=20261224,dur=0),
  dict(id=2,kind='alarm',at=now+80*3600000,days=96,daily=False,on=False,label='',action='VOV1',opt={},left=80*3600000,when='8 giờ sáng ngày 26 tháng 12',hm=480,date=20261226,dur=0),
@@ -48,7 +31,6 @@ class H(http.server.BaseHTTPRequestHandler):
     def do_GET(self): self.go(b'')
     def go(self,raw):
         p=self.path.split('?')[0]
-        if p.startswith('/f/'): return self.send(open(ROOT+'/res-java/vn/r1/troly/f/'+os.path.basename(p),'rb').read(),'font/woff2')
         if p=='/': return self.send(open(HTML,'rb').read(),'text/html; charset=utf-8')
         try: b=json.loads(raw or b'{}')
         except Exception: b={}
@@ -58,25 +40,8 @@ class H(http.server.BaseHTTPRequestHandler):
             if a=='scan': DV['t']=time.time()
             if a=='rename': [d.update(label=b['name'],title=b['name'] or d['name'] or d['title']) for d in DVL if d['key']==b['key']]
             if a=='forget': DVL[:]=[d for d in DVL if d['key']!=b['key']]
-            if a=='set': [dset(d,b) for d in DVL if d['key']==b['key']]
-            if a=='lights': [dset(d,dict(on=b['on'])) for d in DVL if d.get('can') and d['kind']=='light']
-            if a=='key' and len(b['secret'])!=16: return self.send(dict(ok=False,error='Khóa phải đúng 16 ký tự'))
-            if a in('key','tuya'): [(d.update(hasKey=True,kind='light',name='Đèn sân',title='Đèn sân'),ctl(d,on=False,bright=60,cb=True)) for d in DVL if d.get('tuya') and not d['hasKey']]
             run=time.time()-DV['t']<4
-            return self.send(dict(ok=True,list=DVL,scanning=run,found=int((time.time()-DV['t'])*4) if run else 0,at=int(DV['t']*1000),problem='',noKey=sum(1 for d in DVL if d.get('tuya') and not d['hasKey']),keys=3,match=1,message='Đã tắt 2 đèn.'))
-        if p=='/chu': return self.send(open(ROOT+'/tools/tao-key.html',encoding='utf-8').read().replace('/*XLUC*/','window.XLUC='+json.dumps(dict(pub=os.environ.get('PUB',''),url='/gas',gs=open(ROOT+'/tools/thong-ke.gs',encoding='utf-8').read())).replace('</','<\\/')+';').encode(),'text/html; charset=utf-8')
-        if p=='/gas':
-            if b.get('w')!='mk': return self.send(dict(ok=False))
-            n=int(time.time()*1000); GAS.extend([dict(c=b['add']['c'],n=b['add']['n'],l=0)] if 'add' in b else []); return self.send(dict(ok=True,list=GAS+[dict(c='R1-9VCR-30J8',n='',l=n-3600000,v='2.26',k='owner'),dict(c='R1-AAAA-BBBB',n='',l=n-7200000,v='2.26',k='trial'),dict(c='R1-CCCC-DDDD',n='Anh Tú',l=n-9*86400000,v='2.25.1',k='on')]))
-        if p=='/api/freetest':
-            if a=='start': FT[0]=time.time()
-            if a in('sim','unsim'): FT[1]=30 if a=='sim' else 0
-            t=time.time()-FT[0]; A=[dict(g='free',n='Trợ lý Xiaozhi',ok=True,t='Trạng thái: sẵn sàng'),dict(g='free',n='Mở nhạc YouTube',ok=False,t='Tìm được bài nhưng tải tiếp giữa bài bị từ chối (403)'),dict(g='free',n='Đài VOV1',ok=True,t='Mở được'),dict(g='lock',n='Danh sách phát',ok=True,t='Đã khóa đúng')]
-            return self.send(dict(ok=True,running=t<3,at=int(FT[0]*1000),list=A[:int(t*2)+1] if FT[0] else [],sim=FT[1]))
-        if p=='/api/key':
-            if b.get('key'): KEY[0]='on'
-            return self.send(dict(ok=True,used=True,on=KEY[0]!='off',valid=KEY[0]=='on',code='R1-7K3F-92QD',until=0,late=False,trial=KEY[0]=='trial',left=5,end=1798446000000 if KEY[0]=='trial' else 0,songs=3,max=5,contact='https://example.com/lien-he',owner=KEY[0]=='owner',report=True))
-        if p=='/api/ytcode': return self.send(dict(ok=True,code='637 686 662 222'))
+            return self.send(dict(ok=True,list=DVL,scanning=run,found=int((time.time()-DV['t'])*4) if run else 0,at=int(DV['t']*1000),problem=''))
         if p=='/api/ping': return self.send(dict(ok=True))
         if p=='/api/update': return self.send(dict(ok=True,current=CUR[0],currentCode=CUR[1],status=CUR[2],working=False,percent=-1,urls=['https://raw.githubusercontent.com/phan2201/xluc-r1/ota/update-beta.json','https://raw.githubusercontent.com/phan2201/xluc-r1/ota/update.json','https://github.com/phan2201/xluc-r1/releases/latest/download/update.json']))
         if p=='/api/apkupload':
@@ -88,8 +53,7 @@ class H(http.server.BaseHTTPRequestHandler):
             if a=='stop': return self.send(dict(ok=True,bgm=''))
             if a=='get': return self.send({'ok':True,'from':.25,'len':int(m[1])/44100})
             return self.send(dict(ok=True,bgm=b['id']))
-        if p=='/api/labseen': LAB[0]=False; return self.send(dict(ok=True))
-        if p=='/api/status': return self.send(dict(ok=True,labNew=LAB[0],sim=FT[1],locked=KEY[0]=='lock',key='off' if FT[1] or KEY[0]=='lock' else KEY[0],keyLeft=5,owner=KEY[0]=='owner',devs=6,ytInfo='Đang nối với Pixel của Lan',ip='192.168.1.3',port=8080,host='xluc-r1.local',state='sẵn sàng',volume=50,mode='xiaozhi',xzStatus='sẵn sàng',timers=T,music=False,musicUrl='',pos=0,dur=0,wakeStatus='đang chờ “loa ơi”',version='2.18',errors=2,sleep=SL,ringing=False,alarmRing=False,notes=[dict(title='Họp phụ huynh',time=540)],btRaw=True))
+        if p=='/api/status': return self.send(dict(ok=True,devs=6,ip='192.168.1.3',port=8080,host='xluc-r1.local',state='sẵn sàng',volume=50,mode='xiaozhi',xzStatus='sẵn sàng',timers=T,music=False,musicUrl='',pos=0,dur=0,wakeStatus='đang chờ “loa ơi”',version='2.18',errors=2,sleep=SL,ringing=False,alarmRing=False,notes=[dict(title='Họp phụ huynh',time=540)],btRaw=True))
         if p=='/api/sleep':
             if a=='catalog': return self.send(dict(ok=True,sounds=arr('SOUNDS'),presets=arr('PRESETS')))
             if a in('start','play'): SL['mix']={x.split(':')[0]:int(x.split(':')[1]) for x in (b.get('mix') or 'rain:70,thunder:45,wind:20').split(',')}; SL['mode']=SL['mode'] or a=='start'; SL['on']=True; SL['left']=b.get('min',60)*60000
@@ -100,7 +64,6 @@ class H(http.server.BaseHTTPRequestHandler):
             if a in('stop','hush'): SL.update(mix={},left=0); SL['mode']=SL['mode'] and a=='hush'
             return self.send(dict(SL,ok=True))
         if p=='/api/notes':
-            N[:]=[x for x in N if x['id']>0]+([dict(id=-1,sys=True,date=20261228,time=920,title='Hết bản Premium',text='Nhập key để dùng tiếp đủ tính năng. Chưa có key thì loa chuyển sang bản Free, dữ liệu vẫn còn.',color='orange',repeat='',remind=True,before=[0])] if KEY[0]=='trial' else [])
             if a=='save':
                 n=b['note']; 
                 if n['id']: N[:]=[x for x in N if x['id']!=n['id']]
