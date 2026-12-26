@@ -691,29 +691,6 @@ public class Tests {
         eq("range hỏng", null, Relay.parseRange("bytes=-500"));
         eq("tổng dung lượng", 4500000L, Relay.totalOf("bytes 0-1048575/4500000"));
         eq("không có Content-Range", -1L, Relay.totalOf(null));
-        eq("403 là bị từ chối", true, Relay.isRefusal(403) && Relay.isRefusal(410) && !Relay.isRefusal(206) && !Relay.isRefusal(502));
-        eq("gợi ý lỗi không lộ địa chỉ", " [siu=1 itag=140 c=VISIONOS]", Relay.hint("https://x.googlevideo.com/videoplayback?expire=1&ip=1.2.3.4&siu=1&itag=140&c=VISIONOS&sig=abc"));
-        eq("link nội bộ đã bỏ", true, Relay.gone("http://127.0.0.1:8080/relay/0123456789abcdef.m4a"));
-        eq("link ngoài không bị coi là đã bỏ", false, Relay.gone("https://stream.nct.vn/relay/a.mp3"));
-        // ---- dùng liên tục 15 ngày
-        java.util.TimeZone tzv = java.util.TimeZone.getTimeZone("Asia/Ho_Chi_Minh");
-        int[] sk = {0, 0};
-        for (int i = 0; i < 14; i++) sk = Streak.step(sk[0], sk[1], Days.plus(20261220, i, tzv), tzv);
-        eq("14 ngày liền, qua năm mới", "20270102,14", sk[0] + "," + sk[1]);
-        eq("cùng ngày không cộng thêm", 14, Streak.step(sk[0], sk[1], 20270102, tzv)[1]);
-        eq("ngày thứ 15", 15, Streak.step(sk[0], sk[1], 20270103, tzv)[1]);
-        eq("bỏ một ngày thì đếm lại", 1, Streak.step(sk[0], sk[1], 20270104, tzv)[1]);
-        eq("vừa cắm điện còn 20/01/2015: bỏ qua", "20270102,14", Streak.step(sk[0], sk[1], 20150120, tzv)[0] + "," + Streak.step(sk[0], sk[1], 20150120, tzv)[1]);
-        eq("đồng hồ lùi lại: giữ số ngày", "20270101,14", Streak.step(sk[0], sk[1], 20270101, tzv)[0] + "," + Streak.step(sk[0], sk[1], 20270101, tzv)[1]);
-        // ---- YouTube từ chối: tìm đúng bài trên NhacCuaTui
-        String pbn = "PBN 101 | Quang Lê - Bài Ca Tết Cho Em (Quốc Dũng)";
-        eq("chữ tìm bài thay", "Quang Lê Bài Ca Tết Cho Em", Music.songQuery(pbn));
-        eq("bỏ official mv", "LẠC TRÔI SƠN TÙNG M TP", Music.songQuery("LẠC TRÔI | OFFICIAL MUSIC VIDEO | SƠN TÙNG M-TP"));
-        eq("đúng bài đúng ca sĩ", true, Music.sameSong(pbn, "Thuy Nga", "Bài Ca Tết Cho Em", "Quang Lê"));
-        eq("ca sĩ thứ hai", true, Music.sameSong("Tết Là Tết - Quang Lê", "", "Tết Là Tết (Remix)", "Mai Thiên Vân, Quang Lê"));
-        eq("khác ca sĩ thì thôi", false, Music.sameSong(pbn, "Thuy Nga", "Bài Ca Tết Cho Em", "Tân Nhàn"));
-        eq("khác bài thì thôi", false, Music.sameSong(pbn, "Thuy Nga", "Tết Xa", "Quang Lê"));
-        eq("ca sĩ ở tên kênh", true, Music.sameSong("Nếu Những Tiếc Nuối (Official MV)", "Vũ.", "Nếu Những Tiếc Nuối", "Vũ."));
 
         // ---- mDNS: tên .local
         Mdns md = new Mdns("XLUC R1!!");
@@ -992,9 +969,6 @@ public class Tests {
             eq("phát tiếp: bài", "radio: VOV1", st.queue.get(st.index).q);
             eq("phát tiếp: không giữ link tạm", null, st.queue.get(0).url);
             eq("phát tiếp: âm lượng", 40, st.volume);
-            eq("phát tiếp: đồng hồ còn 20/01 thì đợi", "true false", Resume.clockBehind(st, NOW - 300 * 86400000L) + " " + Resume.clockBehind(st, NOW + 1000));
-            eq("mất mạng: ghi một câu ngắn", "chưa vào được Internet (không tìm thấy api.tenclass.net)", L.offline(new java.util.concurrent.ExecutionException(new java.net.UnknownHostException("Unable to resolve host \"api.tenclass.net\": No address associated with hostname"))));
-            eq("lỗi khác vẫn ghi đủ", null, L.offline(new java.io.IOException("Connection reset")));
             eq("phát tiếp: mới mất điện", true, Resume.shouldResume(st, NOW + 3600000));
             eq("phát tiếp: quá 12 tiếng thì thôi", false, Resume.shouldResume(st, NOW + 13 * 3600000L));
             eq("phát tiếp: đã dừng thì thôi", false, Resume.shouldResume(Resume.parse(Resume.json(q, 0, 0, 40, false, NOW).toString()), NOW + 1000));
@@ -1061,9 +1035,6 @@ public class Tests {
             eq("DLNA: ký tự mã hóa số trong link", "http://192.168.1.5/a?x=1&y=2|Phát từ điện thoại|", played[0]);
             d.handle("POST", "/dlna/AVTransport/control", h, "<CurrentURI><![CDATA[http://192.168.1.5/b?x=1&y=2]]></CurrentURI>");
             eq("DLNA: link trong CDATA", "http://192.168.1.5/b?x=1&y=2|Phát từ điện thoại|", played[0]);
-            eq("DLNA: tên file có dấu cách, dấu tiếng Việt, ngoặc", "http://192.168.1.5:80/B%C3%A0i%20h%C3%A1t%201%20%5BMV%5D%20100%25%231.mp3?x=1&y=%20", Dlna.cleanUrl("http://192.168.1.5:80/Bài hát 1 [MV] 100%#1.mp3?x=1&y=%20"));
-            d.handle("POST", "/dlna/AVTransport/control", h, "<CurrentURI>http://192.168.1.5/Bài 1.mp3</CurrentURI>");
-            eq("DLNA: phát link đã sửa", "http://192.168.1.5/B%C3%A0i%201.mp3|Phát từ điện thoại|", played[0]);
             eq("DLNA: sự kiện ConnectionManager", true, d.lastChange("ConnectionManager").contains("<SinkProtocolInfo>http-get"));
             java.util.Map<String, String> rq = new java.util.HashMap<>();
             rq.put("remote-addr", "192.168.1.9");

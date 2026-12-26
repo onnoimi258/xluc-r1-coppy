@@ -53,7 +53,7 @@ public final class BtSpeaker {
                 status = "tắt";
                 return;
             }
-            idleSince = Net.up();
+            idleSince = System.currentTimeMillis();
             register();
             if (!a.isEnabled()) { a.enable(); status = "đang bật Bluetooth…"; waitOn(a); }
             if (name != null && !name.trim().isEmpty() && !name.trim().equals(a.getName())) a.setName(name.trim());
@@ -131,7 +131,7 @@ public final class BtSpeaker {
                         if (r != null) r.run();
                     } else if (act.equals(BluetoothDevice.ACTION_ACL_DISCONNECTED)) {
                         if (n.equals(connected)) connected = "";
-                        idleSince = Net.up();
+                        idleSince = System.currentTimeMillis();
                         if (BtSpeaker.this.on) status = "sẵn sàng — chờ điện thoại kết nối";
                         L.i("Bluetooth: " + n + " đã ngắt");
                     } else if (act.equals("android.bluetooth.device.action.PAIRING_REQUEST")) {
